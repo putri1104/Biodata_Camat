@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen Data Pegawai</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Library untuk membaca file Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Data Pegawai</h1>
+            <p>Kecamatan Medan Perjuangan</p>
+            <div class="login-icon" id="loginIcon">
+                <i class="fas fa-user-lock"></i>
+            </div>
+        </header>
+        
+        <!-- Tampilan Publik -->
+        <div class="public-view" id="publicView">
+            <h2>Data Pegawai Berdasarkan Kategori</h2>
+            
+            <div class="category-section">
+                <div class="category-title">Pilih Kategori Data</div>
+                <div class="category-buttons">
+                    <button class="category-btn btn-asn btn-active" onclick="showCategory('ASN')">ASN</button>
+                    <button class="category-btn btn-honorer" onclick="showCategory('Honorer')">Honorer</button>
+                    <button class="category-btn btn-kepling" onclick="showCategory('Kepling')">Kepling</button>
+                </div>
+            </div>
+            
+            <!-- Search bar for public view -->
+            <div class="search-container" id="publicSearchContainer" style="display: none;">
+                <input type="text" id="publicSearchInput" placeholder="Cari nama..." onkeyup="filterTable('publicSearchInput', 'tableContainer', false)">
+                <button class="btn btn-search" onclick="filterTable('publicSearchInput', 'tableContainer', false)">Cari</button>
+            </div>
+
+            <div class="data-container">
+                <div id="tableContainer">
+                    <p class="no-data">Silakan pilih kategori untuk melihat data</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="admin-panel" id="adminPanel">
+            <h3>Panel Admin</h3>
+            <div class="admin-actions">
+                <button class="btn btn-import" onclick="showImportModal()">Import dari Excel</button>
+                <button class="btn btn-logout" onclick="logout()">Logout</button>
+            </div>
+            
+            <div class="category-section">
+                <div class="category-title">Pilih Kategori Data</div>
+                <div class="category-buttons">
+                    <button class="category-btn btn-asn btn-active" onclick="showAdminCategory('ASN')">ASN</button>
+                    <button class="category-btn btn-honorer" onclick="showAdminCategory('Honorer')">Honorer</button>
+                    <button class="category-btn btn-kepling" onclick="showAdminCategory('Kepling')">Kepling</button>
+                </div>
+            </div>
+            
+            <div class="table-controls">
+                <button class="btn btn-row" onclick="showAddRowModal()">
+                    <i class="fas fa-plus"></i> Tambah Baris
+                </button>
+            </div>
+
+            <!-- Search bar for admin view -->
+            <div class="search-container" id="adminSearchContainer" style="display: none;">
+                <input type="text" id="adminSearchInput" placeholder="Cari nama..." onkeyup="filterTable('adminSearchInput', 'adminTableContainer', true)">
+                <button class="btn btn-search" onclick="filterTable('adminSearchInput', 'adminTableContainer', true)">Cari</button>
+            </div>
+            
+            <div class="data-container">
+                <div id="adminTableContainer">
+                    <p class="no-data">Belum ada data. Silakan impor data dari Excel.</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>&copy; 2025 Sistem Manajemen Data Pegawai</p>
+        </footer>
+    </div>
+    
+    <!-- Modal untuk login -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <h3>Login Admin</h3>
+            <div class="form-group">
+                <label for="adminPassword">Password</label>
+                <input type="password" id="adminPassword" placeholder="Masukkan password admin">
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="hideModal('loginModal')">Batal</button>
+                <button class="btn btn-login" onclick="login()">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal untuk impor data dari Excel -->
+    <div class="modal" id="importModal">
+        <div class="modal-content">
+            <h3>Impor Data dari Excel</h3>
+            
+            <div class="step">
+                <h4>Langkah 1: Pilih Kategori Data</h4>
+                <div class="form-group">
+                    <label for="importCategory">Kategori Data</label>
+                    <select id="importCategory">
+                        <option value="ASN">ASN</option>
+                        <option value="Honorer">Honorer</option>
+                        <option value="Kepling">Kepling</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="step">
+                <h4>Langkah 2: Unggah File Excel</h4>
+                <div class="file-input-container">
+                    <input type="file" id="excelFile" accept=".xlsx, .xls">
+                    <p>Seret file Excel ke sini atau klik untuk memilih</p>
+                </div>
+            </div>
+            
+            <div class="step" id="previewStep" style="display: none;">
+                <h4>Langkah 3: Pratinjau Data</h4>
+                <p>Periksa data sebelum diimpor:</p>
+                <div class="preview-table-container">
+                    <table class="preview-table" id="previewTable">
+                        <!-- Pratinjau data akan diisi di sini -->
+                    </table>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button class="btn" onclick="hideModal('importModal')">Batal</button>
+                <button class="btn btn-import" id="importButton" onclick="importData()" disabled>Impor Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal untuk edit data -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <h3>Edit Data Pegawai</h3>
+            <div id="editFormContainer">
+                <!-- Form edit akan diisi secara dinamis -->
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="hideModal('editModal')">Batal</button>
+                <button class="btn btn-edit" onclick="saveEdit()">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal untuk menambah baris -->
+    <div class="modal" id="addRowModal">
+        <div class="modal-content">
+            <h3>Tambah Data Baru</h3>
+            <div id="addRowFormContainer">
+                <!-- Form tambah baris akan diisi secara dinamis -->
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="hideModal('addRowModal')">Batal</button>
+                <button class="btn btn-add" onclick="saveNewRow()">Simpan Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifikasi -->
+    <div class="notification" id="notification"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
